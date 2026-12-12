@@ -69,7 +69,7 @@ temp file and run `cargo mutants --in-diff <diff-file>` for that file only, with
 - Symmetric encryption: `chacha20poly1305` (XChaCha20-Poly1305) everywhere. It is side-channel resistant without AES-NI, which is why it is used instead of AES.
 - Key derivation: `argon2` (Argon2id) for the password-derived KEK. The passkey-derived KEK is meant to come from the FIDO2 `hmac-secret` extension.
 - Key hierarchy: a random 32-byte DEK encrypts the `age` private key; each KEK (passkey-derived and password-derived) encrypts the DEK. The DEK is the only thing held in memory.
-- Secret handling: `secrecy` and `zeroize` in `bin/pk-daemon`, which is the only component that holds key material.
+- Keep the daemon's cached age identity in `memsafe` and zeroize the owned input after copying it into protected memory.
 - Serialization: `bincode` for the IPC frames, `serde`/`serde_json`/`serde_yaml` for configuration.
 - Async and IPC: `tokio`. The daemon uses `tokio::net::UnixStream` with the `net`/`io-util`/`time`/`sync` features plus `signal`; `pk-core` uses `net`/`io-util`/`time`. `interprocess` is not in use.
 - Errors: `thiserror` in `pk-core` and in `pk-cli/src/error.rs`, `eyre` in the binaries. Never `anyhow`.
