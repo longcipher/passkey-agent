@@ -45,8 +45,7 @@ async fn main() -> eyre::Result<()> {
         loop {
             tokio::time::sleep(std::time::Duration::from_secs(1)).await;
             let mut s = state_clone.lock().await;
-            if s.is_unlocked() && s.ttl_remaining().is_none() {
-                s.lock();
+            if s.expire() {
                 tracing::info!("Agent auto-locked due to TTL expiry");
             }
         }

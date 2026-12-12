@@ -86,9 +86,13 @@ async fn dispatch(request: Request, state: &Mutex<crate::state::AgentState>) -> 
         }
         Request::Unlock { key } => {
             let mut s = state.lock().await;
-            s.unlock(key);
-            info!("agent unlocked");
-            Response::Ack
+            match s.unlock(key) {
+                Ok(()) => {
+                    info!("agent unlocked");
+                    Response::Ack
+                }
+                Err(error) => Response::Error { message: error.to_string() },
+            }
         }
         Request::Lock => {
             let mut s = state.lock().await;
@@ -97,11 +101,32 @@ async fn dispatch(request: Request, state: &Mutex<crate::state::AgentState>) -> 
             Response::Locked
         }
         Request::GetKey => {
-            let s = state.lock().await;
+            let mut s = state.lock().await;
             match s.get_key() {
-                Some(key) => Response::Key { key },
-                None => Response::Error { message: "agent is locked".to_string() },
+                Ok(Some(key)) => Response::Key { key },
+                Ok(None) => Response::Error { message: "agent is locked".to_string() },
+                Err(error) => Response::Error { message: error.to_string() },
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn failed_unlock_keeps_the_current_key() {
+        let state = Mutex::new(crate::state::AgentState::new());
+        let unlock = Request::Unlock { key: "test-key".to_string() };
+        assert!(matches!(dispatch(unlock, &state).await, Response::Ack));
+
+        let oversized = Request::Unlock { key: "x".repeat(75) };
+        assert!(matches!(dispatch(oversized, &state).await, Response::Error { .. }));
+
+        assert!(matches!(
+            dispatch(Request::GetKey, &state).await,
+            Response::Key { key } if key == "test-key"
+        ));
     }
 }

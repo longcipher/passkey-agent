@@ -44,14 +44,14 @@ run with prek rather than upstream pre-commit.
 Client-server model communicating over Unix domain sockets:
 
 - **`pk` (CLI)** — handles user interaction, FIDO2 passkey prompts (Touch ID / Windows Hello), collects passwords, initiates RPC requests, and replaces itself with `sops` via `execvp`
-- **`pk-daemon`** — background daemon maintaining `Locked`/`Unlocked` state with 15-minute TTL and `zeroize` memory wiping
+- **`pk-daemon`** — background daemon maintaining `Locked`/`Unlocked` state with a 15-minute TTL and a page-locked age identity
 - **`pk-core`** — shared library providing cryptographic primitives, FIDO2 logic, IPC protocol, and configuration management
 
 ## Cryptography
 
 - **DEK/KEK hierarchy**: a random 32-byte Data Encryption Key encrypts the `age` private key; two Key Encryption Keys (Passkey-derived via FIDO2 `hmac-secret`, password-derived via Argon2id) each encrypt the DEK
 - **XChaCha20-Poly1305** for all symmetric encryption (side-channel resistant without AES-NI)
-- **`secrecy` + `zeroize`** for memory-safe secret handling
+- **`memsafe`** locks the daemon's cached age identity in memory and wipes it when the session ends. Unlock returns an error if the daemon cannot protect the key. IPC still carries transient copies to and from the CLI.
 
 ## Quick Start
 
